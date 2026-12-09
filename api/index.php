@@ -10,7 +10,25 @@ try{
  if($method==='POST'){if(!$csrf||!hash_equals($csrf,field('csrf',64))){http_response_code(403);exit('Formulaire expiré. Recharge la page.');}actions(field('op'),current_user());}
  if($method!=='GET'&&$method!=='HEAD'){http_response_code(405);exit('Méthode interdite.');}
  if(!$csrf){$csrf=bin2hex(random_bytes(32));cookie('gm_csrf',$csrf,time()+604800);}
- $u=current_user();$public=in_array($p,['','login','register','rules','recover'],true);if(!$public&&!$u)go('login');if($u&&in_array($p,['','login','register'],true))go('dashboard');if($p==='admin'&&$u['role']!=='admin'){http_response_code(403);exit('Accès interdit.');}
+ $u=current_user();$public=in_array($p,['','login','register','rules','recover'],true);if(!$public&&!$u)go('login');if($u&&in_array($p,['','login','register'],true))go('dashboard');
+ if($p==='admin'&&($u['role']??null)!=='admin'){
+     // Diagnostic temporaire : uniquement dans les logs serveur, jamais dans la page.
+     // Aucun mot de passe, jeton, e-mail ou URL de connexion complète.
+     try {
+         $dbInfo=one('SELECT current_database() AS name, current_schema() AS schema');
+         error_log('ADMIN DEBUG: '.json_encode([
+             'username'=>$u['username']??null,
+             'role'=>$u['role']??null,
+             'database_host'=>parse_url((string)getenv('DATABASE_URL'),PHP_URL_HOST)?:null,
+             'database'=>$dbInfo['name']??null,
+             'schema'=>$dbInfo['schema']??null,
+             'environment'=>getenv('VERCEL_ENV')?:'local'
+         ],JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE));
+     } catch(Throwable $diagnosticError) {
+         error_log('ADMIN DEBUG: diagnostic unavailable');
+     }
+     http_response_code(403);exit('Accès interdit.');
+ }
  ob_start();echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GameMatch V3 — Find your squad</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><script src="/app.js" defer></script></head><body>';if($public)publicpage($p);else shell($u,$p);echo '</body></html>';ob_end_flush();
 }catch(Throwable $e){if(ob_get_level())ob_end_clean();$message=strtolower($e->getMessage());
  $code=(string)$e->getCode();
