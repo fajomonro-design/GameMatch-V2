@@ -1,3 +1,9 @@
+# Mise à jour GameMatch V4
+
+Archive complète des sources V4. Conserver `.env` et `.git` du projet existant. Voir [le guide V4](docs/V4.md) pour la migration `db/v4.sql`, les tests et la collaboration. Ne pas lancer le script de démonstration en production.
+
+---
+
 # GameMatch V3 — PHP natif | BTS SIO SLAM
 
 Projet BTS SIO : application gaming en PHP 8.3+, HTML/CSS/JavaScript, PostgreSQL (Neon), PDO. Aucun framework, aucune dépendance Composer ou npm pour le développement local. Interface responsive sombre, violet et bleu.

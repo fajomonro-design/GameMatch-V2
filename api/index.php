@@ -4,32 +4,18 @@ require_once __DIR__.'/../src/core.php';
 require_once __DIR__.'/../src/actions.php';
 require_once __DIR__.'/../src/upgrade.php';
 require_once __DIR__.'/../src/views.php';
+require_once __DIR__.'/../src/v4.php';
 header('Content-Type: text/html; charset=utf-8');header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('X-Frame-Options: DENY');header('Referrer-Policy: same-origin');header("Content-Security-Policy: default-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 $csrf=token('gm_csrf');$p=get('p');$method=$_SERVER['REQUEST_METHOD']??'GET';
 try{
  if($method==='POST'){if(!$csrf||!hash_equals($csrf,field('csrf',64))){http_response_code(403);exit('Formulaire expiré. Recharge la page.');}actions(field('op'),current_user());}
  if($method!=='GET'&&$method!=='HEAD'){http_response_code(405);exit('Méthode interdite.');}
  if(!$csrf){$csrf=bin2hex(random_bytes(32));cookie('gm_csrf',$csrf,time()+604800);}
- $u=current_user();$public=in_array($p,['','login','register','rules','recover'],true);if(!$public&&!$u)go('login');if($u&&in_array($p,['','login','register'],true))go('dashboard');
- if($p==='admin'&&($u['role']??null)!=='admin'){
-     // Diagnostic temporaire : uniquement dans les logs serveur, jamais dans la page.
-     // Aucun mot de passe, jeton, e-mail ou URL de connexion complète.
-     try {
-         $dbInfo=one('SELECT current_database() AS name, current_schema() AS schema');
-         error_log('ADMIN DEBUG: '.json_encode([
-             'username'=>$u['username']??null,
-             'role'=>$u['role']??null,
-             'database_host'=>parse_url((string)getenv('DATABASE_URL'),PHP_URL_HOST)?:null,
-             'database'=>$dbInfo['name']??null,
-             'schema'=>$dbInfo['schema']??null,
-             'environment'=>getenv('VERCEL_ENV')?:'local'
-         ],JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_UNICODE));
-     } catch(Throwable $diagnosticError) {
-         error_log('ADMIN DEBUG: diagnostic unavailable');
-     }
-     http_response_code(403);exit('Accès interdit.');
- }
- ob_start();echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GameMatch V3 — Find your squad</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><script src="/app.js" defer></script></head><body>';if($public)publicpage($p);else shell($u,$p);echo '</body></html>';ob_end_flush();
+ $u=current_user();
+ if(in_array($p,['v4-image','v4-live'],true)) v4_endpoint($p,$u);
+ $public=in_array($p,['','login','register','rules','recover'],true);if(!$public&&!$u)go('login');if($u&&in_array($p,['','login','register'],true))go('dashboard');
+ if($p==='admin'&&($u['role']??null)!=='admin'){http_response_code(403);exit('Accès interdit.');}
+ ob_start();echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GameMatch V4 — Find your squad</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#101524"><script src="/app.js" defer></script></head><body>';if($public)publicpage($p);else shell($u,$p);echo '</body></html>';ob_end_flush();
 }catch(Throwable $e){if(ob_get_level())ob_end_clean();$message=strtolower($e->getMessage());
  $code=(string)$e->getCode();
  $sqlstate=$e instanceof PDOException ? ($e->errorInfo[0]??$code) : '-';

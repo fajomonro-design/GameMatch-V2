@@ -10,6 +10,7 @@ function actions(string $op,array|false $u):never{
   $r=one('SELECT * FROM users WHERE email=?',[$email]);if(!$r||!password_verify($pass,$r['password_hash'])||$r['suspended'])go('login','Identifiants invalides ou compte indisponible.');q('DELETE FROM login_attempts WHERE key=?',['login:'.hash('sha256',$email)]);start_session($r['id']);go('dashboard');
  }
  if(!$u)go('login','Connecte-toi.');$id=$u['id'];$t=field('target');$team=field('team');
+ if(str_starts_with($op,'v4-'))v4_actions($op,$u);
  if(str_starts_with($op,'session-'))session_actions($op,$u);
  if($op==='change-password'){
   if(!rate('password:'.$id,5,900))go('settings','Trop de tentatives.');

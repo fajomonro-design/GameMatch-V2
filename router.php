@@ -5,6 +5,7 @@ $assets = [
     '/style.css' => 'text/css; charset=utf-8',
     '/app.js' => 'application/javascript; charset=utf-8',
     '/icon.svg' => 'image/svg+xml',
+    '/manifest.webmanifest' => 'application/manifest+json',
 ];
 if (isset($assets[$path])) {
     $file = __DIR__ . '/public' . $path;

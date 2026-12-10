@@ -41,3 +41,14 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until timestamptz;
 CREATE TABLE IF NOT EXISTS recovery_codes (
  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
  code_hash text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS gm_avatars (
+ user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ mime text NOT NULL CHECK(mime IN ('image/png','image/jpeg','image/webp')),
+ data text NOT NULL CHECK(length(data)<=349528)
+);
+CREATE TABLE IF NOT EXISTS gm_game_images (
+ game_id integer PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+ mime text NOT NULL CHECK(mime IN ('image/png','image/jpeg','image/webp')),
+ data text NOT NULL CHECK(length(data)<=349528)
+);
+CREATE INDEX IF NOT EXISTS gm_users_created ON users(created_at);
